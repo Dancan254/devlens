@@ -2,6 +2,7 @@ package com.yourjavaguy.devlens.analysis;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -44,5 +45,16 @@ class AnalysisController {
     @GetMapping
     ResponseEntity<List<AnalysisResponse>> findByRepository(@RequestParam String repository) {
         return ResponseEntity.ok(analysisService.findByRepository(repository));
+    }
+
+    @PostMapping("/{id}/reindex")
+    ResponseEntity<AnalysisResponse> reindex(@PathVariable UUID id) {
+        return ResponseEntity.ok(analysisService.reindex(id));
+    }
+
+    @PostMapping("/reindex")
+    ResponseEntity<Map<String, Object>> reindexRepository(@RequestParam String repository) {
+        var reindexed = analysisService.reindexRepository(repository);
+        return ResponseEntity.ok(Map.of("repository", repository, "reindexed", reindexed));
     }
 }

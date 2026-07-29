@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.yourjavaguy.devlens.BaseIntegrationTest;
-import com.yourjavaguy.devlens.github.PullRequestSnapshot;
-import com.yourjavaguy.devlens.github.RepositoryCoordinates;
 import com.yourjavaguy.devlens.inspect.ComponentGraph;
 import com.yourjavaguy.devlens.inspect.EndpointChange;
 import com.yourjavaguy.devlens.inspect.EndpointChangeKind;
@@ -66,14 +64,12 @@ class AnalysisMemoryIntegrationTest extends BaseIntegrationTest {
     private UUID index(String repository, int number, String title, String summary,
             String httpMethod, String path) {
         var analysisId = UUID.randomUUID();
-        var snapshot = new PullRequestSnapshot(RepositoryCoordinates.parse(repository), number, title,
-                summary, "base", "head", List.of(), 1);
         var facts = new StructuralFacts(
                 List.of(new EndpointChange(EndpointChangeKind.ADDED, httpMethod, path, "DemoController", "handle()")),
                 List.of(), List.of(), ComponentGraph.empty(), 1, 0);
         var report = new AnalysisReport(summary, RiskLevel.LOW, "No schema change.",
                 List.of(), List.of(), List.of());
-        analysisMemory.index(analysisId, snapshot, facts, report);
+        analysisMemory.index(analysisId, repository, number, title, facts, report);
         return analysisId;
     }
 }

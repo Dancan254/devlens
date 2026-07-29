@@ -127,12 +127,23 @@ is not, and the default must never write to a stranger's pull request.
 
 ---
 
+## Re-indexing
+
+Embeddings are rebuilt from the stored report and structural facts, with no model call — so changing
+the embedding model costs seconds rather than a full re-analysis.
+
+```bash
+curl -X POST localhost:8080/api/v1/analyses/{id}/reindex
+curl -X POST "localhost:8080/api/v1/analyses/reindex?repository=owner/name"
+```
+
+---
+
 ## What it does not do
 
 - **Java and Spring only.** The deep analysis is JavaParser-based. Other languages get nothing.
 - **The architecture diagram is scoped to the pull request** — the classes it changed plus their
   direct dependencies, because those are the only files fetched. It is not a whole-application map.
-- **No re-index endpoint yet.** Changing the embedding model means re-running the analysis.
 - **Source fetching is sequential** — roughly a minute on a 37-file pull request.
 - No Kafka, no video generation, no Slack or Teams delivery. Deliberately out of scope.
 
@@ -141,7 +152,7 @@ is not, and the default must never write to a stranger's pull request.
 ## Testing
 
 ```bash
-./mvnw clean verify     # 77 tests; Testcontainers starts Postgres + pgvector
+./mvnw clean verify     # 82 tests; Testcontainers starts Postgres + pgvector
 ```
 
 Integration tests run against real Postgres — mocking the database makes the test lie. The GitHub API

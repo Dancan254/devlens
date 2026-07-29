@@ -23,9 +23,12 @@ class IndexAnalysisStage implements PipelineStage {
 
     @Override
     public void run(AnalysisContext context) {
+        var snapshot = context.snapshot();
         analysisMemory.index(
                 context.analysisId(),
-                context.snapshot(),
+                snapshot.repository().fullName(),
+                snapshot.number(),
+                snapshot.title(),
                 context.structuralFacts(),
                 context.generatedReport().report());
     }

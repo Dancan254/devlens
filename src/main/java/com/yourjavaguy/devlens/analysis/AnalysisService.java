@@ -11,7 +11,9 @@ import com.yourjavaguy.devlens.analysis.dto.AnalysisResponse;
 import com.yourjavaguy.devlens.analysis.dto.AnalyzePullRequestRequest;
 import com.yourjavaguy.devlens.analysis.dto.CoverageResponse;
 import com.yourjavaguy.devlens.common.AnalysisNotFoundException;
+import com.yourjavaguy.devlens.common.AnalysisNotIndexableException;
 import com.yourjavaguy.devlens.diagram.MermaidRenderer;
+import com.yourjavaguy.devlens.memory.AnalysisMemory;
 import com.yourjavaguy.devlens.github.RepositoryCoordinates;
 import com.yourjavaguy.devlens.inspect.StructuralFacts;
 import com.yourjavaguy.devlens.pipeline.PipelineOrchestrator;
@@ -27,9 +29,11 @@ public class AnalysisService {
     private final PipelineOrchestrator orchestrator;
     private final JsonMapper jsonMapper;
     private final MermaidRenderer mermaidRenderer;
+    private final AnalysisMemory analysisMemory;
 
     public AnalysisService(AnalysisRepository analysisRepository, PipelineOrchestrator orchestrator,
-            JsonMapper jsonMapper, MermaidRenderer mermaidRenderer) {
+            JsonMapper jsonMapper, MermaidRenderer mermaidRenderer, AnalysisMemory analysisMemory) {
+        this.analysisMemory = analysisMemory;
         this.analysisRepository = analysisRepository;
         this.orchestrator = orchestrator;
         this.jsonMapper = jsonMapper;
@@ -50,6 +54,40 @@ public class AnalysisService {
         var saved = analysisRepository.save(analysis);
         orchestrator.startAsync(saved.getId());
         return toResponse(saved);
+    }
+
+    @Transactional
+    public AnalysisResponse reindex(UUID id) {
+        var analysis = analysisRepository.findById(id).orElseThrow(() -> new AnalysisNotFoundException(id));
+        reindex(analysis);
+        return toResponse(analysis);
+    }
+
+    @Transactional
+    public int reindexRepository(String repository) {
+        var analyses = analysisRepository.findByRepositoryOrderByCreatedAtDesc(
+                RepositoryCoordinates.parse(repository).fullName());
+        var reindexed = 0;
+        for (var analysis : analyses) {
+            if (analysis.getStatus() == AnalysisStatus.COMPLETED) {
+                reindex(analysis);
+                reindexed++;
+            }
+        }
+        return reindexed;
+    }
+
+    private void reindex(Analysis analysis) {
+        if (analysis.getStatus() != AnalysisStatus.COMPLETED) {
+            throw new AnalysisNotIndexableException(analysis.getId(), String.valueOf(analysis.getStatus()));
+        }
+        var report = readJson(analysis.getReportJson(), AnalysisReport.class);
+        var facts = readJson(analysis.getStructuralFactsJson(), StructuralFacts.class);
+        if (report == null || facts == null) {
+            throw new AnalysisNotIndexableException(analysis.getId(), "missing its stored report");
+        }
+        analysisMemory.index(analysis.getId(), analysis.getRepository(), analysis.getPullRequestNumber(),
+                analysis.getTitle(), facts, report);
     }
 
     @Transactional(readOnly = true)

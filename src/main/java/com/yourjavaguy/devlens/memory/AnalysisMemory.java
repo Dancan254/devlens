@@ -11,7 +11,6 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 
-import com.yourjavaguy.devlens.github.PullRequestSnapshot;
 import com.yourjavaguy.devlens.inspect.EndpointChange;
 import com.yourjavaguy.devlens.inspect.EntityChange;
 import com.yourjavaguy.devlens.inspect.StructuralFacts;
@@ -36,18 +35,21 @@ public class AnalysisMemory {
         this.vectorStore = vectorStore;
     }
 
-    public void index(UUID analysisId, PullRequestSnapshot snapshot, StructuralFacts facts, AnalysisReport report) {
+    public void index(UUID analysisId, String repository, int pullRequestNumber, String title,
+            StructuralFacts facts, AnalysisReport report) {
+        var safeTitle = title == null ? "" : title;
         var document = new Document(
                 analysisId.toString(),
-                renderContent(snapshot, facts, report),
+                renderContent(repository, pullRequestNumber, safeTitle, facts, report),
                 Map.of(
                         ANALYSIS_ID, analysisId.toString(),
-                        REPOSITORY, snapshot.repository().fullName(),
-                        PULL_REQUEST_NUMBER, snapshot.number(),
-                        TITLE, snapshot.title() == null ? "" : snapshot.title(),
+                        REPOSITORY, repository,
+                        PULL_REQUEST_NUMBER, pullRequestNumber,
+                        TITLE, safeTitle,
                         BREAKING, !facts.breakingEndpointChanges().isEmpty()));
+        vectorStore.delete(List.of(analysisId.toString()));
         vectorStore.add(List.of(document));
-        log.info("Indexed analysis {} for {}#{}", analysisId, snapshot.repository().fullName(), snapshot.number());
+        log.info("Indexed analysis {} for {}#{}", analysisId, repository, pullRequestNumber);
     }
 
     public List<MemoryMatch> search(String query, String repository, int limit) {
@@ -79,10 +81,11 @@ public class AnalysisMemory {
         return text.length() <= EXCERPT_LENGTH ? text : text.substring(0, EXCERPT_LENGTH) + "…";
     }
 
-    private static String renderContent(PullRequestSnapshot snapshot, StructuralFacts facts, AnalysisReport report) {
+    private static String renderContent(String repository, int pullRequestNumber, String title,
+            StructuralFacts facts, AnalysisReport report) {
         var content = new StringBuilder();
-        content.append(snapshot.repository().fullName()).append(" #").append(snapshot.number()).append("\n");
-        content.append(snapshot.title()).append("\n\n");
+        content.append(repository).append(" #").append(pullRequestNumber).append("\n");
+        content.append(title).append("\n\n");
         content.append(report.summary()).append("\n\n");
         content.append("Deployment risk: ").append(report.deploymentRisk())
                 .append(" — ").append(report.riskRationale()).append("\n");
