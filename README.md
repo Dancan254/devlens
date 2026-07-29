@@ -99,6 +99,10 @@ searchChanges("which pull requests changed REST endpoints or the job listing sch
     "refactor(crawler): replace MCP with Java Playwright and add chatbot"
 ```
 
+See [`docs/samples/`](docs/samples/) for real output on four public repositories, including
+[dashaun-ai/kirinuki#10](docs/samples/kirinuki-pr-10.md) and
+[spring-projects/spring-petclinic](docs/samples/spring-petclinic-architecture.md).
+
 ---
 
 ## Whole-repository architecture
