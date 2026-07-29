@@ -1,0 +1,14 @@
+package com.yourjavaguy.devlens.analysis.dto;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+
+public record AnalyzePullRequestRequest(
+        @NotBlank
+        @Pattern(regexp = "[^/\\s]+/[^/\\s]+", message = "must be in owner/name form")
+        String repository,
+
+        @Min(value = 1, message = "must be a positive pull request number")
+        int pullRequestNumber) {
+}

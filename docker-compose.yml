@@ -1,0 +1,36 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: devlens-db
+    environment:
+      POSTGRES_DB: devlens
+      POSTGRES_USER: devlens
+      POSTGRES_PASSWORD: devlens
+    ports:
+      - "5433:5432"
+    volumes:
+      - devlens-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devlens -d devlens"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  observability:
+    image: grafana/otel-lgtm:0.29.2
+    container_name: devlens-otel-lgtm
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - devlens-grafana-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  devlens-db-data:
+  devlens-grafana-data:

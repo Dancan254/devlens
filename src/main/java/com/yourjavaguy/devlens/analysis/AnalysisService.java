@@ -1,0 +1,106 @@
+package com.yourjavaguy.devlens.analysis;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.yourjavaguy.devlens.analysis.dto.AnalysisResponse;
+import com.yourjavaguy.devlens.analysis.dto.AnalyzePullRequestRequest;
+import com.yourjavaguy.devlens.analysis.dto.CoverageResponse;
+import com.yourjavaguy.devlens.common.AnalysisNotFoundException;
+import com.yourjavaguy.devlens.github.RepositoryCoordinates;
+import com.yourjavaguy.devlens.inspect.StructuralFacts;
+import com.yourjavaguy.devlens.pipeline.PipelineOrchestrator;
+import com.yourjavaguy.devlens.report.AnalysisReport;
+import com.yourjavaguy.devlens.report.PromptCoverage;
+
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+public class AnalysisService {
+
+    private final AnalysisRepository analysisRepository;
+    private final PipelineOrchestrator orchestrator;
+    private final JsonMapper jsonMapper;
+
+    public AnalysisService(AnalysisRepository analysisRepository, PipelineOrchestrator orchestrator,
+            JsonMapper jsonMapper) {
+        this.analysisRepository = analysisRepository;
+        this.orchestrator = orchestrator;
+        this.jsonMapper = jsonMapper;
+    }
+
+    // Deliberately not @Transactional: the row must be committed before the pipeline thread reads it.
+    public AnalysisResponse start(AnalyzePullRequestRequest request) {
+        var coordinates = RepositoryCoordinates.parse(request.repository());
+        var analysis = Analysis.builder()
+                .id(UUID.randomUUID())
+                .repository(coordinates.fullName())
+                .pullRequestNumber(request.pullRequestNumber())
+                .status(AnalysisStatus.PENDING)
+                .createdAt(Instant.now())
+                .build();
+        var saved = analysisRepository.save(analysis);
+        orchestrator.startAsync(saved.getId());
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public AnalysisResponse findById(UUID id) {
+        return analysisRepository.findById(id)
+                .map(this::toResponse)
+                .orElseThrow(() -> new AnalysisNotFoundException(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AnalysisResponse> findByRepository(String repository) {
+        return analysisRepository.findByRepositoryOrderByCreatedAtDesc(
+                        RepositoryCoordinates.parse(repository).fullName())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private AnalysisResponse toResponse(Analysis analysis) {
+        var report = readJson(analysis.getReportJson(), AnalysisReport.class);
+        var facts = readJson(analysis.getStructuralFactsJson(), StructuralFacts.class);
+        var coverage = readJson(analysis.getCoverageJson(), PromptCoverage.class);
+        return new AnalysisResponse(
+                analysis.getId(),
+                analysis.getRepository(),
+                analysis.getPullRequestNumber(),
+                analysis.getStatus(),
+                analysis.getTitle(),
+                analysis.getBaseSha(),
+                analysis.getHeadSha(),
+                analysis.getSummary(),
+                analysis.getDeploymentRisk(),
+                analysis.getRiskRationale(),
+                report == null ? List.of() : report.breakingChanges(),
+                report == null ? List.of() : report.reviewHotspots(),
+                report == null ? List.of() : report.affectedModules(),
+                facts == null ? List.of() : facts.endpointChanges(),
+                facts == null ? List.of() : facts.entityChanges(),
+                facts == null ? List.of() : facts.addedMigrations(),
+                new CoverageResponse(
+                        analysis.getChangedFileCount(),
+                        analysis.getIncludedFileCount(),
+                        analysis.getDroppedFileCount(),
+                        analysis.getEstimatedPromptTokens(),
+                        coverage == null ? List.of() : coverage.droppedPaths(),
+                        coverage == null ? List.of() : coverage.truncatedPaths()),
+                analysis.getLastError(),
+                analysis.getCreatedAt(),
+                analysis.getCompletedAt());
+    }
+
+    private <T> T readJson(String json, Class<T> type) {
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        return jsonMapper.readValue(json, type);
+    }
+}

@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: devlens
+  profiles:
+    default: local
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  datasource:
+    url: jdbc:postgresql://localhost:5433/devlens
+    username: devlens
+    password: devlens
+  ai:
+    model:
+      embedding: ollama
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        options:
+          model: nomic-embed-text
+    mcp:
+      server:
+        enabled: true
+        stdio: false
+        protocol: STREAMABLE
+        type: SYNC
+        name: devlens
+        version: 0.1.0
+        instructions: >
+          DevLens analyses pull requests in Java/Spring repositories. Endpoint and entity changes are
+          extracted by parsing the source at both commits, so they are verified facts rather than model
+          inference. Prose summaries come from a model and may be wrong; the structural lists are not.
+    vectorstore:
+      pgvector:
+        initialize-schema: false
+        schema-validation: true
+        table-name: analysis_memory
+        dimensions: 768
+        index-type: hnsw
+        distance-type: cosine_distance
+
+devlens:
+  github:
+    base-url: https://api.github.com
+    token: ${GITHUB_TOKEN:}
+    api-version: 2022-11-28
+    timeout: 30s
+    max-changed-files: 300
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+
+logging:
+  level:
+    com.yourjavaguy.devlens: INFO

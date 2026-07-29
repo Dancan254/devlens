@@ -1,0 +1,33 @@
+package com.yourjavaguy.devlens.github;
+
+import java.time.Duration;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties(prefix = "devlens.github")
+public record GitHubProperties(
+        String baseUrl,
+        String token,
+        String apiVersion,
+        Duration timeout,
+        int maxChangedFiles) {
+
+    public GitHubProperties {
+        if (baseUrl == null || baseUrl.isBlank()) {
+            baseUrl = "https://api.github.com";
+        }
+        if (apiVersion == null || apiVersion.isBlank()) {
+            apiVersion = "2022-11-28";
+        }
+        if (timeout == null) {
+            timeout = Duration.ofSeconds(30);
+        }
+        if (maxChangedFiles <= 0) {
+            maxChangedFiles = 300;
+        }
+    }
+
+    public boolean hasToken() {
+        return token != null && !token.isBlank();
+    }
+}

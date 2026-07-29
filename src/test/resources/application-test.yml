@@ -1,0 +1,15 @@
+spring:
+  ai:
+    model:
+      chat: none
+      embedding: none
+    mcp:
+      server:
+        enabled: true
+
+devlens:
+  github:
+    token: test-token
+  report:
+    max-prompt-tokens: 12000
+    max-patch-lines-per-file: 400

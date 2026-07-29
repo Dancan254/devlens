@@ -1,0 +1,17 @@
+spring:
+  ai:
+    model:
+      chat: ollama
+    ollama:
+      chat:
+        options:
+          model: gemma3
+          temperature: 0.1
+          num-predict: 2048
+          num-thread: 6
+          num-ctx: 16384
+
+devlens:
+  report:
+    max-prompt-tokens: 12000
+    max-patch-lines-per-file: 400
