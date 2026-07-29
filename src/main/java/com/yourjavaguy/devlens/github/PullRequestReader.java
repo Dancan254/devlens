@@ -53,7 +53,7 @@ public class PullRequestReader {
         try {
             return Optional.ofNullable(gitHubClient.getRawFile(uri));
         }
-        catch (HttpClientErrorException.NotFound ignored) {
+        catch (HttpClientErrorException.NotFound _) {
             return Optional.empty();
         }
         catch (RestClientException exception) {
@@ -65,7 +65,7 @@ public class PullRequestReader {
         try {
             return gitHubClient.getPullRequest(repository.owner(), repository.name(), number);
         }
-        catch (HttpClientErrorException.NotFound exception) {
+        catch (HttpClientErrorException.NotFound _) {
             throw new PullRequestNotFoundException(repository.fullName(), number);
         }
         catch (RestClientException exception) {
