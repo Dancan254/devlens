@@ -17,7 +17,7 @@ public record PromptCoverage(
         if (isComplete()) {
             return "All %d changed files were sent to the model in full.".formatted(includedPaths.size());
         }
-        return "%d of %d changed files were sent to the model; %d were dropped and %d truncated to fit the %d token budget."
+        return "%d of %d changed files reached the model (%d dropped, %d truncated) to fit the %d token budget."
                 .formatted(includedPaths.size(), includedPaths.size() + droppedPaths.size(),
                         droppedPaths.size(), truncatedPaths.size(), budgetTokens);
     }

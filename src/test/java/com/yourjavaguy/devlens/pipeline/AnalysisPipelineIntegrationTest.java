@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 import com.yourjavaguy.devlens.BaseIntegrationTest;
+import com.yourjavaguy.devlens.RecordingGitHubClient;
 import com.yourjavaguy.devlens.StubGitHubClientConfiguration;
 import com.yourjavaguy.devlens.analysis.AnalysisService;
 import com.yourjavaguy.devlens.analysis.AnalysisStatus;
@@ -24,6 +25,9 @@ class AnalysisPipelineIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private AnalysisService analysisService;
+
+    @Autowired
+    private RecordingGitHubClient gitHubClient;
 
     @Test
     void should_reach_a_terminal_state_when_an_analysis_is_started() {
@@ -73,5 +77,17 @@ class AnalysisPipelineIntegrationTest extends BaseIntegrationTest {
                 .pollInterval(Duration.ofMillis(200))
                 .until(() -> analysisService.findById(id).status().isTerminal());
         return analysisService.findById(id);
+    }
+
+    @Test
+    void should_not_publish_a_comment_when_the_global_kill_switch_is_off_even_if_requested() {
+        gitHubClient.reset();
+        var id = analysisService.start(
+                new AnalyzePullRequestRequest("Dancan254/jobcrawler", 2, true)).id();
+
+        awaitTerminal(id);
+
+        assertThat(gitHubClient.createdBodies()).isEmpty();
+        assertThat(gitHubClient.updatedBodies()).isEmpty();
     }
 }

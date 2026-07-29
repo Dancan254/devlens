@@ -29,6 +29,7 @@ public record AnalysisResponse(
         List<String> addedMigrations,
         String architectureDiagram,
         CoverageResponse coverage,
+        String commentUrl,
         String lastError,
         Instant createdAt,
         Instant completedAt) {

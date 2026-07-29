@@ -73,7 +73,8 @@ public class PipelineOrchestrator {
         }
         var analysis = found.get();
         var context = new AnalysisContext(analysisId,
-                RepositoryCoordinates.parse(analysis.getRepository()), analysis.getPullRequestNumber());
+                RepositoryCoordinates.parse(analysis.getRepository()), analysis.getPullRequestNumber(),
+                analysis.isPublishComment());
 
         Observation.createNotStarted("devlens.pipeline", observationRegistry)
                 .lowCardinalityKeyValue("repository", analysis.getRepository())
@@ -126,6 +127,7 @@ public class PipelineOrchestrator {
         analysis.setIncludedFileCount(coverage.includedPaths().size());
         analysis.setDroppedFileCount(coverage.droppedPaths().size());
         analysis.setEstimatedPromptTokens(coverage.estimatedTokens());
+        analysis.setCommentUrl(context.commentUrl());
         analysis.setStatus(AnalysisStatus.COMPLETED);
         analysis.setLastError(null);
         analysis.setCompletedAt(Instant.now());

@@ -12,15 +12,31 @@ public class AnalysisContext {
     private final UUID analysisId;
     private final RepositoryCoordinates repository;
     private final int pullRequestNumber;
+    private final boolean publishRequested;
 
     private PullRequestSnapshot snapshot;
     private StructuralFacts structuralFacts;
     private GeneratedReport generatedReport;
+    private String commentUrl;
 
-    public AnalysisContext(UUID analysisId, RepositoryCoordinates repository, int pullRequestNumber) {
+    public AnalysisContext(UUID analysisId, RepositoryCoordinates repository, int pullRequestNumber,
+            boolean publishRequested) {
         this.analysisId = analysisId;
         this.repository = repository;
         this.pullRequestNumber = pullRequestNumber;
+        this.publishRequested = publishRequested;
+    }
+
+    public boolean isPublishRequested() {
+        return publishRequested;
+    }
+
+    public String commentUrl() {
+        return commentUrl;
+    }
+
+    public void setCommentUrl(String commentUrl) {
+        this.commentUrl = commentUrl;
     }
 
     public UUID analysisId() {

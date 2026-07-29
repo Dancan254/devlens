@@ -18,7 +18,7 @@ class PipelineRecovery {
     private static final Logger log = LoggerFactory.getLogger(PipelineRecovery.class);
     private static final List<AnalysisStatus> RUNNING = List.of(
             AnalysisStatus.PENDING, AnalysisStatus.FETCHING, AnalysisStatus.INSPECTING,
-            AnalysisStatus.REPORTING, AnalysisStatus.INDEXING);
+            AnalysisStatus.REPORTING, AnalysisStatus.INDEXING, AnalysisStatus.PUBLISHING);
 
     private final AnalysisRepository analysisRepository;
 

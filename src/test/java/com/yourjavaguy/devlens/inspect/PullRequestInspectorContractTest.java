@@ -32,7 +32,7 @@ class PullRequestInspectorContractTest {
 
     @BeforeEach
     void setUp() {
-        var properties = new GitHubProperties(null, System.getenv("GITHUB_TOKEN"), null, Duration.ofSeconds(30), 300);
+        var properties = new GitHubProperties(null, System.getenv("GITHUB_TOKEN"), null, Duration.ofSeconds(30), 300, false);
         var restClient = RestClient.builder()
                 .baseUrl(properties.baseUrl())
                 .requestFactory(ClientHttpRequestFactoryBuilder.detect()

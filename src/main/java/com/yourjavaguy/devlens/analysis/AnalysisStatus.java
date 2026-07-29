@@ -7,6 +7,7 @@ public enum AnalysisStatus {
     INSPECTING,
     REPORTING,
     INDEXING,
+    PUBLISHING,
     COMPLETED,
     FAILED;
 

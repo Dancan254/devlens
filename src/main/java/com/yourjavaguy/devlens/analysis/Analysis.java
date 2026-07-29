@@ -76,6 +76,12 @@ public class Analysis {
     @Column(name = "estimated_prompt_tokens", nullable = false)
     private int estimatedPromptTokens;
 
+    @Column(name = "publish_comment", nullable = false)
+    private boolean publishComment;
+
+    @Column(name = "comment_url", length = 512)
+    private String commentUrl;
+
     @Column(name = "last_error", length = 1024)
     private String lastError;
 

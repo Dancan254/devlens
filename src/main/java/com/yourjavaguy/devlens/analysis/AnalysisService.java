@@ -43,6 +43,7 @@ public class AnalysisService {
                 .id(UUID.randomUUID())
                 .repository(coordinates.fullName())
                 .pullRequestNumber(request.pullRequestNumber())
+                .publishComment(request.publishComment())
                 .status(AnalysisStatus.PENDING)
                 .createdAt(Instant.now())
                 .build();
@@ -96,6 +97,7 @@ public class AnalysisService {
                         analysis.getEstimatedPromptTokens(),
                         coverage == null ? List.of() : coverage.droppedPaths(),
                         coverage == null ? List.of() : coverage.truncatedPaths()),
+                analysis.getCommentUrl(),
                 analysis.getLastError(),
                 analysis.getCreatedAt(),
                 analysis.getCompletedAt());

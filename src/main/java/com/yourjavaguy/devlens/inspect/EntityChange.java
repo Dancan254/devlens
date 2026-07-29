@@ -13,16 +13,16 @@ public record EntityChange(
     }
 
     public String describe() {
-        var parts = new StringBuilder(typeName).append(": ");
+        var parts = new java.util.ArrayList<String>();
         if (!addedFields.isEmpty()) {
-            parts.append("added ").append(String.join(", ", addedFields)).append("; ");
+            parts.add("added " + String.join(", ", addedFields));
         }
         if (!removedFields.isEmpty()) {
-            parts.append("removed ").append(String.join(", ", removedFields)).append("; ");
+            parts.add("removed " + String.join(", ", removedFields));
         }
         if (!retypedFields.isEmpty()) {
-            parts.append("retyped ").append(String.join(", ", retypedFields));
+            parts.add("retyped " + String.join(", ", retypedFields));
         }
-        return parts.toString().trim();
+        return typeName + ": " + String.join("; ", parts);
     }
 }

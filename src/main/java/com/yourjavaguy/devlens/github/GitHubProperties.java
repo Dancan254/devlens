@@ -10,7 +10,8 @@ public record GitHubProperties(
         String token,
         String apiVersion,
         Duration timeout,
-        int maxChangedFiles) {
+        int maxChangedFiles,
+        boolean commentsEnabled) {
 
     public GitHubProperties {
         if (baseUrl == null || baseUrl.isBlank()) {
