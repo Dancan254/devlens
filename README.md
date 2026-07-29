@@ -189,14 +189,6 @@ hedged ("this looks like a low-risk change") while parsed facts are stated plain
 
 ---
 
-## What it does not do
-
-- **Java and Spring only.** The deep analysis is JavaParser-based. Other languages get nothing.
-- **Source fetching is sequential** — roughly a minute on a 37-file pull request.
-- No Kafka, no video generation, no Slack or Teams delivery. Deliberately out of scope.
-
----
-
 ## Testing
 
 ```bash
