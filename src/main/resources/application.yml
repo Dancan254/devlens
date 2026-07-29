@@ -60,6 +60,11 @@ devlens:
     api-version: 2022-11-28
     timeout: 30s
     max-changed-files: 300
+    comments-enabled: ${DEVLENS_GITHUB_COMMENTS_ENABLED:false}
+  webhook:
+    secret: ${DEVLENS_WEBHOOK_SECRET:}
+    publish-comment: ${DEVLENS_WEBHOOK_PUBLISH_COMMENT:true}
+    actions: opened,reopened,synchronize
 
 management:
   endpoints:
