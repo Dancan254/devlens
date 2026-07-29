@@ -82,6 +82,12 @@ public class Analysis {
     @Column(name = "comment_url", length = 512)
     private String commentUrl;
 
+    @Column(name = "narration_script", columnDefinition = "text")
+    private String narrationScript;
+
+    @Column(name = "narration_audio_path", length = 512)
+    private String narrationAudioPath;
+
     @Column(name = "last_error", length = 1024)
     private String lastError;
 

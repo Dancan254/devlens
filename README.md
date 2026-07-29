@@ -172,6 +172,25 @@ curl -X POST "localhost:8080/api/v1/analyses/reindex?repository=owner/name"
 
 ---
 
+## Narration
+
+An on-demand voiceover script for an analysis, and optionally an MP3. Generated from the stored report
+rather than re-analysing, and deliberately **not** a pipeline stage — narration is wanted for content,
+not for every pull request, and should not cost money on every run.
+
+```bash
+curl -X POST "localhost:8080/api/v1/analyses/{id}/narration?audio=false"   # script only
+curl -X POST "localhost:8080/api/v1/analyses/{id}/narration"               # script + mp3
+curl -O      "localhost:8080/api/v1/analyses/{id}/narration/audio"
+```
+
+The script is written to be read aloud: no markdown, no code punctuation, and model judgements are
+hedged ("this looks like a low-risk change") while parsed facts are stated plainly. Audio needs
+`DEVLENS_SPEECH_MODEL=openai` and a text-to-speech deployment; without one the endpoint returns a
+503 naming the missing deployment rather than failing obscurely.
+
+---
+
 ## What it does not do
 
 - **Java and Spring only.** The deep analysis is JavaParser-based. Other languages get nothing.

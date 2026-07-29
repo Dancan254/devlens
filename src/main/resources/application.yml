@@ -20,7 +20,7 @@ spring:
       image: none
       moderation: none
       audio:
-        speech: none
+        speech: ${DEVLENS_SPEECH_MODEL:none}
         transcription: none
     ollama:
       base-url: http://localhost:11434
@@ -31,6 +31,12 @@ spring:
       embedding:
         model: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-3-small}
         dimensions: 768
+      audio:
+        speech:
+          model: ${AZURE_OPENAI_TTS_DEPLOYMENT:gpt-4o-mini-tts}
+          voice: alloy
+          response-format: mp3
+          speed: 1.0
     mcp:
       server:
         enabled: true
@@ -53,6 +59,9 @@ spring:
         distance-type: cosine_distance
 
 devlens:
+  narration:
+    output-directory: ${DEVLENS_NARRATION_DIR:storage/narration}
+    max-words: 220
   github:
     base-url: https://api.github.com
     token: ${GITHUB_TOKEN:}
