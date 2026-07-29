@@ -29,9 +29,8 @@ spring:
       api-key: ${AZURE_OPENAI_API_KEY}
       microsoft-foundry: true
       embedding:
-        options:
-          model: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-3-small}
-          dimensions: 768
+        model: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-3-small}
+        dimensions: 768
     mcp:
       server:
         enabled: true

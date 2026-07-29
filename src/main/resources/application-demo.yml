@@ -4,9 +4,8 @@ spring:
       chat: openai
     openai:
       chat:
-        options:
-          model: ${AZURE_OPENAI_CHAT_DEPLOYMENT}
-          temperature: 0.1
+        model: ${AZURE_OPENAI_CHAT_DEPLOYMENT}
+        temperature: 0.1
 
 devlens:
   report:
