@@ -16,7 +16,7 @@ spring:
     password: devlens
   ai:
     model:
-      embedding: ollama
+      embedding: openai
       image: none
       moderation: none
       audio:
@@ -24,9 +24,14 @@ spring:
         transcription: none
     ollama:
       base-url: http://localhost:11434
+    openai:
+      base-url: ${AZURE_OPENAI_ENDPOINT}
+      api-key: ${AZURE_OPENAI_API_KEY}
+      microsoft-foundry: true
       embedding:
         options:
-          model: nomic-embed-text
+          model: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-3-small}
+          dimensions: 768
     mcp:
       server:
         enabled: true

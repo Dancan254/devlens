@@ -3,10 +3,9 @@ spring:
     model:
       chat: openai
     openai:
-      api-key: ${OPENAI_API_KEY}
       chat:
         options:
-          model: ${OPENAI_CHAT_MODEL:gpt-4.1-mini}
+          model: ${AZURE_OPENAI_CHAT_DEPLOYMENT}
           temperature: 0.1
 
 devlens:
