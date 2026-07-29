@@ -51,8 +51,16 @@ class GitHubWebhookController {
 
         var repository = pullRequestEvent.repository().fullName();
         var number = pullRequestEvent.pullRequest().number();
+        var headSha = pullRequestEvent.pullRequest().headSha();
+
+        if (analysisService.isAlreadyAnalysed(repository, number, headSha)) {
+            log.info("Skipping {} on {}#{}: {} is already analysed",
+                    pullRequestEvent.action(), repository, number, headSha);
+            return ResponseEntity.noContent().build();
+        }
+
         var started = analysisService.start(
-                new AnalyzePullRequestRequest(repository, number, properties.publishComment()));
+                new AnalyzePullRequestRequest(repository, number, properties.publishComment(), headSha));
         log.info("Webhook {} on {}#{} started analysis {}",
                 pullRequestEvent.action(), repository, number, started.id());
         return ResponseEntity.accepted().build();

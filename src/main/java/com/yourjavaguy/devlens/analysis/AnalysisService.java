@@ -48,12 +48,25 @@ public class AnalysisService {
                 .repository(coordinates.fullName())
                 .pullRequestNumber(request.pullRequestNumber())
                 .publishComment(request.publishComment())
+                .headSha(request.headSha())
                 .status(AnalysisStatus.PENDING)
                 .createdAt(Instant.now())
                 .build();
         var saved = analysisRepository.save(analysis);
         orchestrator.startAsync(saved.getId());
         return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isAlreadyAnalysed(String repository, int pullRequestNumber, String headSha) {
+        if (headSha == null || headSha.isBlank()) {
+            return false;
+        }
+        return analysisRepository
+                .findByRepositoryAndPullRequestNumberAndHeadSha(
+                        RepositoryCoordinates.parse(repository).fullName(), pullRequestNumber, headSha)
+                .stream()
+                .anyMatch(analysis -> analysis.getStatus() != AnalysisStatus.FAILED);
     }
 
     @Transactional
