@@ -9,6 +9,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import com.yourjavaguy.devlens.analysis.AnalysisService;
+import com.yourjavaguy.devlens.architecture.ArchitectureService;
+import com.yourjavaguy.devlens.architecture.dto.ArchitectureResponse;
 import com.yourjavaguy.devlens.analysis.dto.AnalyzePullRequestRequest;
 import com.yourjavaguy.devlens.memory.AnalysisMemory;
 import com.yourjavaguy.devlens.memory.MemoryMatch;
@@ -17,14 +19,17 @@ import com.yourjavaguy.devlens.memory.MemoryMatch;
 public class DevLensTools {
 
     private final AnalysisMemory analysisMemory;
+    private final ArchitectureService architectureService;
 
     // Resolved on use, not on construction. Spring AI's tool-calling autoconfiguration pulls every
     // ToolCallbackProvider into the ChatClient's dependency graph, and AnalysisService needs that same
     // ChatClient to write reports — injecting it directly closes the cycle.
     private final ObjectProvider<AnalysisService> analysisServiceProvider;
 
-    public DevLensTools(AnalysisMemory analysisMemory, ObjectProvider<AnalysisService> analysisServiceProvider) {
+    public DevLensTools(AnalysisMemory analysisMemory, ArchitectureService architectureService,
+            ObjectProvider<AnalysisService> analysisServiceProvider) {
         this.analysisMemory = analysisMemory;
+        this.architectureService = architectureService;
         this.analysisServiceProvider = analysisServiceProvider;
     }
 
@@ -78,5 +83,27 @@ public class DevLensTools {
             @ToolParam(description = "The pull request number") int pullRequestNumber) {
         return AnalysisDetail.from(
                 analysisService().start(new AnalyzePullRequestRequest(repository, pullRequestNumber)));
+    }
+
+    @Tool(description = """
+            Describe how a repository is wired: every Spring controller, service, repository,
+            configuration and entity found in its production sources, and which beans each one depends
+            on, with a Mermaid diagram. Unlike explainPullRequest this covers the whole codebase, not
+            one change. Call buildArchitecture first if none has been built for the repository.""")
+    public ArchitectureResponse describeArchitecture(
+            @ToolParam(description = "The repository, as owner/name") String repository,
+            @ToolParam(required = false, description = "Branch, tag or commit; defaults to the default branch")
+            String ref) {
+        return architectureService.find(repository, ref);
+    }
+
+    @Tool(description = """
+            Download a repository and build its architecture graph by parsing every production Java
+            source. Takes a few seconds. Returns the same shape as describeArchitecture.""")
+    public ArchitectureResponse buildArchitecture(
+            @ToolParam(description = "The repository, as owner/name") String repository,
+            @ToolParam(required = false, description = "Branch, tag or commit; defaults to the default branch")
+            String ref) {
+        return architectureService.build(repository, ref);
     }
 }

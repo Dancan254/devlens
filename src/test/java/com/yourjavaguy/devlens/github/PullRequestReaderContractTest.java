@@ -23,7 +23,7 @@ class PullRequestReaderContractTest {
 
     @BeforeEach
     void setUp() {
-        var properties = new GitHubProperties(null, System.getenv("GITHUB_TOKEN"), null, Duration.ofSeconds(30), 300, false);
+        var properties = new GitHubProperties(null, System.getenv("GITHUB_TOKEN"), null, Duration.ofSeconds(30), 300, false, 20000, 64L * 1024 * 1024);
         var restClient = RestClient.builder()
                 .baseUrl(properties.baseUrl())
                 .requestFactory(ClientHttpRequestFactoryBuilder.detect()

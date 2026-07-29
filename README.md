@@ -90,12 +90,41 @@ claude mcp add --transport http devlens http://localhost:8080/mcp
 | `explainPullRequest` | Full report for one analysis |
 | `listBreakingChanges` | Pull requests with a removed or altered endpoint |
 | `analyzePullRequest` | Start a new analysis |
+| `buildArchitecture` | Parse a whole repository into a component graph |
+| `describeArchitecture` | How a repository is wired, as a Mermaid diagram |
 
 ```
 searchChanges("which pull requests changed REST endpoints or the job listing schema")
   → PR #2 in Dancan254/jobcrawler   score 0.4400
     "refactor(crawler): replace MCP with Java Playwright and add chatbot"
 ```
+
+---
+
+## Whole-repository architecture
+
+A pull request diagram covers only what changed. `buildArchitecture` downloads the repository in a
+single request, parses every production Java source, and returns the full wiring.
+
+```bash
+curl -X POST "localhost:8080/api/v1/architecture?repository=spring-projects/spring-petclinic&ref=main"
+```
+
+On `spring-projects/spring-petclinic` — 30 sources, 3.9 seconds:
+
+```
+components: 18   dependencies: 6
+controller 6 · entity 6 · repository 3 · configuration 2 · component 1
+
+OwnerController  --> OwnerRepository
+PetController    --> OwnerRepository
+PetController    --> PetTypeRepository
+VetController    --> VetRepository
+VisitController  --> OwnerRepository
+```
+
+Note the absence: **no services**. Petclinic's controllers talk straight to repositories, and the
+graph shows that rather than assuming the layering most Spring codebases use.
 
 ---
 
@@ -142,8 +171,6 @@ curl -X POST "localhost:8080/api/v1/analyses/reindex?repository=owner/name"
 ## What it does not do
 
 - **Java and Spring only.** The deep analysis is JavaParser-based. Other languages get nothing.
-- **The architecture diagram is scoped to the pull request** — the classes it changed plus their
-  direct dependencies, because those are the only files fetched. It is not a whole-application map.
 - **Source fetching is sequential** — roughly a minute on a 37-file pull request.
 - No Kafka, no video generation, no Slack or Teams delivery. Deliberately out of scope.
 
@@ -152,7 +179,7 @@ curl -X POST "localhost:8080/api/v1/analyses/reindex?repository=owner/name"
 ## Testing
 
 ```bash
-./mvnw clean verify     # 82 tests; Testcontainers starts Postgres + pgvector
+./mvnw clean verify     # 98 tests; Testcontainers starts Postgres + pgvector
 ```
 
 Integration tests run against real Postgres — mocking the database makes the test lie. The GitHub API

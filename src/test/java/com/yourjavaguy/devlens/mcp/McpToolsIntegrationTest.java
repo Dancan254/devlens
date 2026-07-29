@@ -22,7 +22,8 @@ class McpToolsIntegrationTest extends BaseIntegrationTest {
                 .toList();
 
         assertThat(toolNames).containsExactlyInAnyOrder(
-                "searchChanges", "explainPullRequest", "listBreakingChanges", "analyzePullRequest");
+                "searchChanges", "explainPullRequest", "listBreakingChanges", "analyzePullRequest",
+                "describeArchitecture", "buildArchitecture");
     }
 
     @Test

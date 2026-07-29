@@ -11,7 +11,9 @@ public record GitHubProperties(
         String apiVersion,
         Duration timeout,
         int maxChangedFiles,
-        boolean commentsEnabled) {
+        boolean commentsEnabled,
+        int maxArchiveEntries,
+        long maxArchiveBytes) {
 
     public GitHubProperties {
         if (baseUrl == null || baseUrl.isBlank()) {
@@ -25,6 +27,12 @@ public record GitHubProperties(
         }
         if (maxChangedFiles <= 0) {
             maxChangedFiles = 300;
+        }
+        if (maxArchiveEntries <= 0) {
+            maxArchiveEntries = 20_000;
+        }
+        if (maxArchiveBytes <= 0) {
+            maxArchiveBytes = 64L * 1024 * 1024;
         }
     }
 
