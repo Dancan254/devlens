@@ -47,9 +47,11 @@ public class PullRequestInspector {
         var inspected = 0;
         var unparseable = 0;
 
-        for (var file : javaSources) {
-            var head = inspectAt(snapshot, file.path(), snapshot.headSha(), file.status().existsAtHead());
-            var base = inspectAt(snapshot, file.pathAtBase(), snapshot.baseSha(), file.status().existsAtBase());
+        // Results are consumed in submission order so the graph and the diffs stay deterministic
+        // regardless of which fetch finishes first.
+        for (var pair : fetchInParallel(snapshot, javaSources)) {
+            var head = pair.head();
+            var base = pair.base();
             if (head.parsed() || base.parsed()) {
                 inspected++;
             }
@@ -87,6 +89,51 @@ public class PullRequestInspector {
             }
         }
         return new ComponentGraph(Map.copyOf(nodes), List.copyOf(edges));
+    }
+
+    private List<InspectedFile> fetchInParallel(PullRequestSnapshot snapshot, List<ChangedFile> files) {
+        if (files.isEmpty()) {
+            return List.of();
+        }
+        var permits = new java.util.concurrent.Semaphore(properties.fetchConcurrency());
+        try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var futures = files.stream()
+                    .map(file -> executor.submit(() -> {
+                        permits.acquire();
+                        try {
+                            return new InspectedFile(
+                                    inspectAt(snapshot, file.path(), snapshot.headSha(),
+                                            file.status().existsAtHead()),
+                                    inspectAt(snapshot, file.pathAtBase(), snapshot.baseSha(),
+                                            file.status().existsAtBase()));
+                        }
+                        finally {
+                            permits.release();
+                        }
+                    }))
+                    .toList();
+            var results = new ArrayList<InspectedFile>(futures.size());
+            for (var future : futures) {
+                results.add(awaitQuietly(future));
+            }
+            return results;
+        }
+    }
+
+    private static InspectedFile awaitQuietly(java.util.concurrent.Future<InspectedFile> future) {
+        try {
+            return future.get();
+        }
+        catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while reading sources", exception);
+        }
+        catch (java.util.concurrent.ExecutionException exception) {
+            if (exception.getCause() instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            throw new IllegalStateException("Failed to read sources", exception.getCause());
+        }
     }
 
     private InspectionAttempt inspectAt(PullRequestSnapshot snapshot, String path, String ref, boolean exists) {
@@ -175,5 +222,8 @@ public class PullRequestInspector {
     }
 
     private record InspectionAttempt(SourceInspection inspection, boolean parsed) {
+    }
+
+    private record InspectedFile(InspectionAttempt head, InspectionAttempt base) {
     }
 }

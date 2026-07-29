@@ -45,7 +45,7 @@ class PullRequestInspectorContractTest {
                 .build()
                 .createClient(GitHubClient.class);
         reader = new PullRequestReader(client, properties);
-        inspector = new PullRequestInspector(reader, new SpringSourceInspector(), new InspectProperties(120));
+        inspector = new PullRequestInspector(reader, new SpringSourceInspector(), new InspectProperties(120, 8));
     }
 
     @Test
