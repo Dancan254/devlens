@@ -149,6 +149,7 @@ public class AnalysisService {
                         coverage == null ? List.of() : coverage.droppedPaths(),
                         coverage == null ? List.of() : coverage.truncatedPaths()),
                 analysis.getCommentUrl(),
+                analysis.getWarnings(),
                 analysis.getLastError(),
                 analysis.getCreatedAt(),
                 analysis.getCompletedAt());

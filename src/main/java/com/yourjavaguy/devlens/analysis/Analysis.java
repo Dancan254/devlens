@@ -88,6 +88,9 @@ public class Analysis {
     @Column(name = "narration_audio_path", length = 512)
     private String narrationAudioPath;
 
+    @Column(columnDefinition = "text")
+    private String warnings;
+
     @Column(name = "last_error", length = 1024)
     private String lastError;
 

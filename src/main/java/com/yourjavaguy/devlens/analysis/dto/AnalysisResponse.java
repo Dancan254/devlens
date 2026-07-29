@@ -30,6 +30,7 @@ public record AnalysisResponse(
         String architectureDiagram,
         CoverageResponse coverage,
         String commentUrl,
+        String warnings,
         String lastError,
         Instant createdAt,
         Instant completedAt) {

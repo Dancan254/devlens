@@ -79,12 +79,29 @@ public class PipelineOrchestrator {
         Observation.createNotStarted("devlens.pipeline", observationRegistry)
                 .lowCardinalityKeyValue("repository", analysis.getRepository())
                 .observe(() -> {
+                    var warnings = new java.util.ArrayList<String>();
                     try {
                         for (var stage : stages) {
                             markRunning(analysisId, stage.status());
-                            runStage(stage, context, analysis.getRepository());
+                            if (stage.isRequired()) {
+                                runStage(stage, context, analysis.getRepository());
+                                continue;
+                            }
+                            try {
+                                runStage(stage, context, analysis.getRepository());
+                            }
+                            catch (RuntimeException exception) {
+                                // The report already exists and cost a model call; a side effect
+                                // failing must not discard it.
+                                log.warn("Optional stage {} failed for analysis {}",
+                                        stage.status(), analysisId, exception);
+                                warnings.add("%s failed: %s".formatted(stage.status(), exception.getMessage()));
+                                meterRegistry.counter("devlens.stage.skipped",
+                                        "stage", stage.status().name().toLowerCase(java.util.Locale.ROOT))
+                                        .increment();
+                            }
                         }
-                        complete(analysisId, context);
+                        complete(analysisId, context, warnings);
                     }
                     catch (RuntimeException exception) {
                         fail(analysisId, exception);
@@ -106,7 +123,7 @@ public class PipelineOrchestrator {
         analysisRepository.save(analysis);
     }
 
-    private void complete(UUID analysisId, AnalysisContext context) {
+    private void complete(UUID analysisId, AnalysisContext context, java.util.List<String> warnings) {
         var analysis = analysisRepository.findById(analysisId)
                 .orElseThrow(() -> new AnalysisNotFoundException(analysisId));
         var snapshot = context.snapshot();
@@ -129,6 +146,7 @@ public class PipelineOrchestrator {
         analysis.setEstimatedPromptTokens(coverage.estimatedTokens());
         analysis.setCommentUrl(context.commentUrl());
         analysis.setStatus(AnalysisStatus.COMPLETED);
+        analysis.setWarnings(warnings.isEmpty() ? null : String.join("\n", warnings));
         analysis.setLastError(null);
         analysis.setCompletedAt(Instant.now());
         analysisRepository.save(analysis);

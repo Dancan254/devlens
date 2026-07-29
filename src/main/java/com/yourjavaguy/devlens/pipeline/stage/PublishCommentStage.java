@@ -28,6 +28,11 @@ class PublishCommentStage implements PipelineStage {
     }
 
     @Override
+    public boolean isRequired() {
+        return false;
+    }
+
+    @Override
     public AnalysisStatus status() {
         return AnalysisStatus.PUBLISHING;
     }
