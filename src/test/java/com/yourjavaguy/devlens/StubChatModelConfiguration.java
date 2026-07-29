@@ -26,8 +26,8 @@ public class StubChatModelConfiguration {
             """;
 
     @Bean
-    ChatModel stubChatModel() {
-        return prompt -> new ChatResponse(List.of(new Generation(new AssistantMessage(CANNED_REPORT))));
+    CapturingChatModel stubChatModel() {
+        return new CapturingChatModel(CANNED_REPORT);
     }
 
     @Bean
