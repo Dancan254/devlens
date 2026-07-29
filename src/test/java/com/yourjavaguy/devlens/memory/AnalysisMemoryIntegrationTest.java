@@ -72,4 +72,41 @@ class AnalysisMemoryIntegrationTest extends BaseIntegrationTest {
         analysisMemory.index(analysisId, repository, number, title, facts, report);
         return analysisId;
     }
+
+    @Test
+    void should_return_a_pull_request_once_even_when_it_was_analysed_repeatedly() {
+        index("Dancan254/zeta", 55, "add regional pricing",
+                "Adds regional pricing to the checkout flow.", "POST", "/pricing");
+        index("Dancan254/zeta", 55, "add regional pricing",
+                "Adds regional pricing to the checkout flow.", "POST", "/pricing");
+        index("Dancan254/zeta", 55, "add regional pricing",
+                "Adds regional pricing to the checkout flow.", "POST", "/pricing");
+
+        var matches = analysisMemory.search("regional pricing checkout", "Dancan254/zeta", 5);
+
+        assertThat(matches).hasSize(1);
+    }
+
+    @Test
+    void should_still_return_distinct_pull_requests_separately() {
+        index("Dancan254/eta", 61, "add invoicing", "Adds invoice generation.", "POST", "/invoices");
+        index("Dancan254/eta", 62, "add refunds", "Adds refund processing.", "POST", "/refunds");
+
+        var matches = analysisMemory.search("invoice and refund handling", "Dancan254/eta", 5);
+
+        assertThat(matches).extracting(MemoryMatch::pullRequestNumber)
+                .containsExactlyInAnyOrder(61, 62);
+    }
+
+    @Test
+    void should_order_results_by_score_after_collapsing_duplicates() {
+        index("Dancan254/theta", 71, "kafka consumer tuning",
+                "Tunes Kafka consumer concurrency and backoff.", "GET", "/consumers");
+        index("Dancan254/theta", 72, "readme wording",
+                "Fixes a typo in the contributing guide.", "GET", "/docs");
+
+        var matches = analysisMemory.search("kafka consumer concurrency backoff", "Dancan254/theta", 5);
+
+        assertThat(matches).first().extracting(MemoryMatch::pullRequestNumber).isEqualTo(71);
+    }
 }

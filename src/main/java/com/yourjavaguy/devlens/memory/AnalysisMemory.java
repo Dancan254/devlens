@@ -26,6 +26,8 @@ public class AnalysisMemory {
     static final String BREAKING = "hasBreakingChanges";
 
     private static final int EXCERPT_LENGTH = 400;
+    private static final int OVER_FETCH = 4;
+    private static final int MAX_TOP_K = 100;
 
     private static final Logger log = LoggerFactory.getLogger(AnalysisMemory.class);
 
@@ -53,14 +55,31 @@ public class AnalysisMemory {
     }
 
     public List<MemoryMatch> search(String query, String repository, int limit) {
+        var wanted = limit < 1 ? 5 : limit;
+        // A pull request analysed more than once has one document per analysis, so over-fetch and
+        // collapse to the best-scoring analysis per pull request before applying the caller's limit.
         var request = SearchRequest.builder()
                 .query(query)
-                .topK(limit < 1 ? 5 : limit);
+                .topK(Math.min(wanted * OVER_FETCH, MAX_TOP_K));
         if (repository != null && !repository.isBlank()) {
             request.filterExpression("%s == '%s'".formatted(REPOSITORY, repository));
         }
         var results = vectorStore.similaritySearch(request.build());
-        return results == null ? List.of() : results.stream().map(AnalysisMemory::toMatch).toList();
+        if (results == null) {
+            return List.of();
+        }
+        return results.stream()
+                .map(AnalysisMemory::toMatch)
+                .collect(java.util.stream.Collectors.toMap(
+                        match -> match.repository() + "#" + match.pullRequestNumber(),
+                        match -> match,
+                        (first, second) -> first.score() >= second.score() ? first : second,
+                        java.util.LinkedHashMap::new))
+                .values()
+                .stream()
+                .sorted(java.util.Comparator.comparingDouble(MemoryMatch::score).reversed())
+                .limit(wanted)
+                .toList();
     }
 
     private static MemoryMatch toMatch(Document document) {
