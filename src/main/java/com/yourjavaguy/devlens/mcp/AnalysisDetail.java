@@ -22,6 +22,7 @@ public record AnalysisDetail(
         List<String> entityChanges,
         List<String> addedMigrations,
         List<String> reviewHotspots,
+        String architectureDiagram,
         String coverage,
         String lastError) {
 
@@ -42,6 +43,7 @@ public record AnalysisDetail(
                 analysis.entityChanges().stream().map(change -> change.describe()).toList(),
                 analysis.addedMigrations(),
                 analysis.reviewHotspots(),
+                analysis.architectureDiagram(),
                 describeCoverage(analysis),
                 analysis.lastError());
     }

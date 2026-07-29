@@ -27,6 +27,7 @@ public record AnalysisResponse(
         List<EndpointChange> endpointChanges,
         List<EntityChange> entityChanges,
         List<String> addedMigrations,
+        String architectureDiagram,
         CoverageResponse coverage,
         String lastError,
         Instant createdAt,

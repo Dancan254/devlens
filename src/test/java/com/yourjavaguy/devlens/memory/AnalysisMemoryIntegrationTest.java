@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.yourjavaguy.devlens.BaseIntegrationTest;
 import com.yourjavaguy.devlens.github.PullRequestSnapshot;
 import com.yourjavaguy.devlens.github.RepositoryCoordinates;
+import com.yourjavaguy.devlens.inspect.ComponentGraph;
 import com.yourjavaguy.devlens.inspect.EndpointChange;
 import com.yourjavaguy.devlens.inspect.EndpointChangeKind;
 import com.yourjavaguy.devlens.inspect.StructuralFacts;
@@ -69,7 +70,7 @@ class AnalysisMemoryIntegrationTest extends BaseIntegrationTest {
                 summary, "base", "head", List.of(), 1);
         var facts = new StructuralFacts(
                 List.of(new EndpointChange(EndpointChangeKind.ADDED, httpMethod, path, "DemoController", "handle()")),
-                List.of(), List.of(), 1, 0);
+                List.of(), List.of(), ComponentGraph.empty(), 1, 0);
         var report = new AnalysisReport(summary, RiskLevel.LOW, "No schema change.",
                 List.of(), List.of(), List.of());
         analysisMemory.index(analysisId, snapshot, facts, report);

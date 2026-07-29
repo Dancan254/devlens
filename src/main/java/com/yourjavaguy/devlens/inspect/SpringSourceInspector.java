@@ -36,6 +36,14 @@ public class SpringSourceInspector {
 
     private static final List<String> CONTROLLER_ANNOTATIONS = List.of("RestController", "Controller");
 
+    private static final java.util.Set<String> WRAPPER_TYPES = java.util.Set.of(
+            "ObjectProvider", "ObjectFactory", "Provider", "Optional");
+
+    private static final java.util.Set<String> JDK_TYPES = java.util.Set.of(
+            "String", "Integer", "Long", "Double", "Float", "Boolean", "Character", "Byte", "Short",
+            "Object", "Number", "BigDecimal", "BigInteger", "UUID", "Instant", "Duration", "LocalDate",
+            "LocalDateTime", "List", "Set", "Map", "Optional", "Collection");
+
     public SourceInspection inspect(String source) {
         var compilationUnit = parse(source);
         if (compilationUnit.isEmpty()) {
@@ -43,6 +51,7 @@ public class SpringSourceInspector {
         }
         var endpoints = new ArrayList<HttpEndpoint>();
         var entities = new LinkedHashMap<String, PersistentEntity>();
+        var components = new ArrayList<SpringComponent>();
         compilationUnit.get().findAll(ClassOrInterfaceDeclaration.class).forEach(type -> {
             if (hasAnyAnnotation(type, CONTROLLER_ANNOTATIONS)) {
                 endpoints.addAll(extractEndpoints(type));
@@ -51,8 +60,69 @@ public class SpringSourceInspector {
                 var entity = extractEntity(type);
                 entities.put(entity.typeName(), entity);
             }
+            var role = roleOf(type);
+            if (role != ComponentRole.UNKNOWN) {
+                components.add(new SpringComponent(type.getNameAsString(), role, injectedTypes(type)));
+            }
         });
-        return new SourceInspection(List.copyOf(endpoints), Map.copyOf(entities));
+        return new SourceInspection(List.copyOf(endpoints), Map.copyOf(entities), List.copyOf(components));
+    }
+
+    private ComponentRole roleOf(ClassOrInterfaceDeclaration type) {
+        if (hasAnyAnnotation(type, CONTROLLER_ANNOTATIONS)) {
+            return ComponentRole.CONTROLLER;
+        }
+        if (hasAnnotation(type, "Service")) {
+            return ComponentRole.SERVICE;
+        }
+        if (hasAnnotation(type, "Repository") || isSpringDataRepository(type)) {
+            return ComponentRole.REPOSITORY;
+        }
+        if (hasAnnotation(type, "Entity")) {
+            return ComponentRole.ENTITY;
+        }
+        if (hasAnnotation(type, "Configuration")) {
+            return ComponentRole.CONFIGURATION;
+        }
+        if (hasAnnotation(type, "Component")) {
+            return ComponentRole.COMPONENT;
+        }
+        return ComponentRole.UNKNOWN;
+    }
+
+    private static boolean isSpringDataRepository(ClassOrInterfaceDeclaration type) {
+        return type.isInterface() && type.getExtendedTypes().stream()
+                .anyMatch(extended -> extended.getNameAsString().endsWith("Repository"));
+    }
+
+    private List<String> injectedTypes(ClassOrInterfaceDeclaration type) {
+        return type.getConstructors().stream()
+                .max(java.util.Comparator.comparingInt(constructor -> constructor.getParameters().size()))
+                .map(constructor -> constructor.getParameters().stream()
+                        .map(parameter -> baseTypeName(parameter.getType().asString()))
+                        .filter(SpringSourceInspector::looksLikeApplicationType)
+                        .distinct()
+                        .toList())
+                .orElseGet(List::of);
+    }
+
+    private static String baseTypeName(String declaredType) {
+        var type = declaredType.replace("...", "").replace("[]", "").trim();
+        if (!type.contains("<")) {
+            return type;
+        }
+        var rawType = type.substring(0, type.indexOf('<')).trim();
+        if (!WRAPPER_TYPES.contains(rawType)) {
+            return rawType;
+        }
+        var argument = type.substring(type.indexOf('<') + 1, type.lastIndexOf('>')).trim();
+        return argument.contains(",") ? rawType : baseTypeName(argument);
+    }
+
+    private static boolean looksLikeApplicationType(String typeName) {
+        return !typeName.isBlank()
+                && Character.isUpperCase(typeName.charAt(0))
+                && !JDK_TYPES.contains(typeName);
     }
 
     private Optional<CompilationUnit> parse(String source) {

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.yourjavaguy.devlens.github.ChangeStatus;
 import com.yourjavaguy.devlens.github.ChangedFile;
+import com.yourjavaguy.devlens.inspect.ComponentGraph;
 import com.yourjavaguy.devlens.inspect.EndpointChange;
 import com.yourjavaguy.devlens.inspect.EndpointChangeKind;
 import com.yourjavaguy.devlens.inspect.EntityChange;
@@ -23,7 +24,7 @@ class FileRankerTest {
     void should_rank_a_structurally_significant_controller_above_an_unrelated_source() {
         var facts = new StructuralFacts(
                 List.of(new EndpointChange(EndpointChangeKind.ADDED, "GET", "/jobs", "JobController", "list()")),
-                List.of(), List.of(), 1, 0);
+                List.of(), List.of(), ComponentGraph.empty(), 1, 0);
         var files = List.of(
                 changedFile("src/main/java/demo/HelperService.java", patchOfLines(3)),
                 changedFile("src/main/java/demo/JobController.java", patchOfLines(3)));
@@ -133,7 +134,7 @@ class FileRankerTest {
     void should_rank_an_entity_named_in_the_facts_as_structurally_significant() {
         var facts = new StructuralFacts(List.of(),
                 List.of(new EntityChange("JobListing", List.of("region"), List.of(), List.of())),
-                List.of(), 1, 0);
+                List.of(), ComponentGraph.empty(), 1, 0);
         var files = List.of(
                 changedFile("src/main/java/demo/ZebraService.java", patchOfLines(3)),
                 changedFile("src/main/java/demo/JobListing.java", patchOfLines(3)));

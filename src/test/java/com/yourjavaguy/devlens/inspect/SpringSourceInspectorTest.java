@@ -195,4 +195,114 @@ class SpringSourceInspectorTest {
 
         assertThat(inspection.isEmpty()).isTrue();
     }
+
+    @Test
+    void should_record_constructor_dependencies_as_the_component_graph_edges() {
+        var source = """
+                package demo;
+
+                @Service
+                class JobService {
+
+                    private final JobRepository jobRepository;
+                    private final NotificationGateway notificationGateway;
+
+                    JobService(JobRepository jobRepository, NotificationGateway notificationGateway) {
+                        this.jobRepository = jobRepository;
+                        this.notificationGateway = notificationGateway;
+                    }
+                }
+                """;
+
+        var inspection = inspector.inspect(source);
+
+        assertThat(inspection.components()).singleElement()
+                .extracting(SpringComponent::dependencies)
+                .isEqualTo(java.util.List.of("JobRepository", "NotificationGateway"));
+    }
+
+    @Test
+    void should_classify_a_spring_data_interface_as_a_repository() {
+        var source = """
+                package demo;
+
+                interface JobRepository extends ListCrudRepository<Job, UUID> {
+                }
+                """;
+
+        var inspection = inspector.inspect(source);
+
+        assertThat(inspection.components()).singleElement()
+                .extracting(SpringComponent::role)
+                .isEqualTo(ComponentRole.REPOSITORY);
+    }
+
+    @Test
+    void should_ignore_scalar_constructor_parameters_that_are_not_beans() {
+        var source = """
+                package demo;
+
+                @Service
+                class JobService {
+                    JobService(JobRepository jobRepository, String apiKey, int retries) { }
+                }
+                """;
+
+        var inspection = inspector.inspect(source);
+
+        assertThat(inspection.components()).singleElement()
+                .extracting(SpringComponent::dependencies)
+                .isEqualTo(java.util.List.of("JobRepository"));
+    }
+
+    @Test
+    void should_not_treat_an_unannotated_plain_class_as_a_spring_component() {
+        var source = """
+                package demo;
+
+                class PlainHelper {
+                    PlainHelper(SomethingElse other) { }
+                }
+                """;
+
+        var inspection = inspector.inspect(source);
+
+        assertThat(inspection.components()).isEmpty();
+    }
+
+    @Test
+    void should_unwrap_an_object_provider_to_the_bean_it_defers() {
+        var source = """
+                package demo;
+
+                @Component
+                class JobTools {
+                    JobTools(ObjectProvider<JobService> jobServiceProvider) { }
+                }
+                """;
+
+        var inspection = inspector.inspect(source);
+
+        assertThat(inspection.components()).singleElement()
+                .extracting(SpringComponent::dependencies)
+                .isEqualTo(java.util.List.of("JobService"));
+    }
+
+    @Test
+    void should_keep_the_raw_type_when_a_generic_has_several_arguments() {
+        var source = """
+                package demo;
+
+                @Service
+                class CacheService {
+                    CacheService(Cache<JobKey, JobValue> cache) { }
+                }
+                """;
+
+        var inspection = inspector.inspect(source);
+
+        assertThat(inspection.components()).singleElement()
+                .extracting(SpringComponent::dependencies)
+                .isEqualTo(java.util.List.of("Cache"));
+    }
 }

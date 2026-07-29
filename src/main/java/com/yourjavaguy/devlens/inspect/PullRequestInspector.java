@@ -43,6 +43,7 @@ public class PullRequestInspector {
         var baseEndpoints = new LinkedHashMap<String, HttpEndpoint>();
         var headEntities = new LinkedHashMap<String, PersistentEntity>();
         var baseEntities = new LinkedHashMap<String, PersistentEntity>();
+        var headComponents = new ArrayList<SpringComponent>();
         var inspected = 0;
         var unparseable = 0;
 
@@ -57,14 +58,35 @@ public class PullRequestInspector {
             }
             index(head.inspection(), headEndpoints, headEntities);
             index(base.inspection(), baseEndpoints, baseEntities);
+            headComponents.addAll(head.inspection().components());
         }
 
         return new StructuralFacts(
                 diffEndpoints(baseEndpoints, headEndpoints),
                 diffEntities(baseEntities, headEntities),
                 addedMigrations(snapshot),
+                buildGraph(headComponents),
                 inspected,
                 unparseable);
+    }
+
+    private ComponentGraph buildGraph(List<SpringComponent> components) {
+        if (components.isEmpty()) {
+            return ComponentGraph.empty();
+        }
+        var nodes = new LinkedHashMap<String, ComponentRole>();
+        components.forEach(component -> nodes.put(component.typeName(), component.role()));
+        var edges = new ArrayList<ComponentGraph.Dependency>();
+        for (var component : components) {
+            for (var dependency : component.dependencies()) {
+                nodes.putIfAbsent(dependency, ComponentRole.UNKNOWN);
+                var edge = new ComponentGraph.Dependency(component.typeName(), dependency);
+                if (!edges.contains(edge)) {
+                    edges.add(edge);
+                }
+            }
+        }
+        return new ComponentGraph(Map.copyOf(nodes), List.copyOf(edges));
     }
 
     private InspectionAttempt inspectAt(PullRequestSnapshot snapshot, String path, String ref, boolean exists) {

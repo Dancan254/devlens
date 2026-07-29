@@ -11,6 +11,7 @@ import com.yourjavaguy.devlens.analysis.dto.AnalysisResponse;
 import com.yourjavaguy.devlens.analysis.dto.AnalyzePullRequestRequest;
 import com.yourjavaguy.devlens.analysis.dto.CoverageResponse;
 import com.yourjavaguy.devlens.common.AnalysisNotFoundException;
+import com.yourjavaguy.devlens.diagram.MermaidRenderer;
 import com.yourjavaguy.devlens.github.RepositoryCoordinates;
 import com.yourjavaguy.devlens.inspect.StructuralFacts;
 import com.yourjavaguy.devlens.pipeline.PipelineOrchestrator;
@@ -25,12 +26,14 @@ public class AnalysisService {
     private final AnalysisRepository analysisRepository;
     private final PipelineOrchestrator orchestrator;
     private final JsonMapper jsonMapper;
+    private final MermaidRenderer mermaidRenderer;
 
     public AnalysisService(AnalysisRepository analysisRepository, PipelineOrchestrator orchestrator,
-            JsonMapper jsonMapper) {
+            JsonMapper jsonMapper, MermaidRenderer mermaidRenderer) {
         this.analysisRepository = analysisRepository;
         this.orchestrator = orchestrator;
         this.jsonMapper = jsonMapper;
+        this.mermaidRenderer = mermaidRenderer;
     }
 
     // Deliberately not @Transactional: the row must be committed before the pipeline thread reads it.
@@ -85,6 +88,7 @@ public class AnalysisService {
                 facts == null ? List.of() : facts.endpointChanges(),
                 facts == null ? List.of() : facts.entityChanges(),
                 facts == null ? List.of() : facts.addedMigrations(),
+                facts == null ? "" : mermaidRenderer.render(facts.componentGraph()),
                 new CoverageResponse(
                         analysis.getChangedFileCount(),
                         analysis.getIncludedFileCount(),
