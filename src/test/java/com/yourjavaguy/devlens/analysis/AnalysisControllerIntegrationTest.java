@@ -49,4 +49,17 @@ class AnalysisControllerIntegrationTest extends BaseIntegrationTest {
 
         assertThat(response.getBody().getTitle()).isEqualTo("Analysis Not Found");
     }
+
+    @Test
+    void should_accept_a_request_that_omits_the_optional_publish_flag() {
+        var headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        var body = """
+                {"repository":"Dancan254/jobcrawler","pullRequestNumber":2}""";
+
+        var response = restTemplate.postForEntity("/api/v1/analyses",
+                new org.springframework.http.HttpEntity<>(body, headers), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+    }
 }

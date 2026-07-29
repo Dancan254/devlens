@@ -12,9 +12,13 @@ public record AnalyzePullRequestRequest(
         @Min(value = 1, message = "must be a positive pull request number")
         int pullRequestNumber,
 
-        boolean publishComment,
+        Boolean publishComment,
 
         String headSha) {
+
+    public AnalyzePullRequestRequest {
+        publishComment = publishComment != null && publishComment;
+    }
 
     public AnalyzePullRequestRequest(String repository, int pullRequestNumber) {
         this(repository, pullRequestNumber, false, null);
