@@ -1,17 +1,20 @@
-# DevLens
+[![DevLens. Pull request analysis. Facts from the parser, words from the model.](docs/images/banner.png)](#running-it)
 
-Pull request analysis for Java/Spring codebases, where the structural claims are **parsed, not
-inferred**.
+<div align="center">
+
+**Pull request reports for Java and Spring, based on facts.**<br>
+DevLens reads the code itself to find what changed. The AI model only explains it.
+
+### [Run it →](#running-it)
+
+[What you get](#what-it-produces) · [How it works](#how-it-works) · [In your editor](#querying-the-history-from-your-editor) · [More features](docs/features.md)
+
+</div>
 
 Ask a language model to read a diff and it will confidently invent an endpoint that does not exist.
 DevLens parses the Java source at both the base and head commits with JavaParser, works out what
 actually changed, and hands those facts to the model as ground truth it is told not to contradict.
 The prose can still be wrong. The endpoint and entity lists cannot.
-
-Built with **Java 25**, **Spring Boot 4.1**, **Spring AI 2.0**, PostgreSQL + pgvector, and the Model
-Context Protocol.
-
----
 
 ## What it produces
 
@@ -41,29 +44,9 @@ changes first, then entities and migrations, then production source, then tests 
 and **reports the files that did not fit**. A summary that sounds authoritative while silently
 omitting the thing that mattered is the exact failure this project exists to prevent.
 
----
-
 ## How it works
 
-```mermaid
-flowchart TD
-    REST["POST /api/v1/analyses"]:::entry
-    HOOK["POST /api/v1/webhooks/github"]:::entry
-    FETCH["Fetch PR + diff"]:::stage
-    INSPECT["Parse Java at base and head<br/>JavaParser"]:::stage
-    REPORT["Rank files to a token budget<br/>→ structured report"]:::stage
-    INDEX["Embed into pgvector"]:::stage
-    PUBLISH["Comment on the pull request"]:::stage
-    MCP["MCP server"]:::out
-
-    HOOK --> REST
-    REST --> FETCH --> INSPECT --> REPORT --> INDEX --> PUBLISH
-    INDEX --> MCP
-
-    classDef entry fill:#f0196a,stroke:#12121f,color:#ffffff
-    classDef stage fill:#2d6cdf,stroke:#12121f,color:#ffffff
-    classDef out fill:#1f9d55,stroke:#12121f,color:#ffffff
-```
+![GitHub sends the pull request diff to JavaParser, which reads the code before and after. The facts go to the AI model, which writes the report. Both are stored in pgvector, and your editor searches them over MCP.](docs/images/architecture.png)
 
 The REST endpoint is the entry point; the webhook is a thin adapter over it. That is deliberate — a
 webhook-first design cannot be exercised without a public tunnel, which makes it undemoable offline.
@@ -72,8 +55,6 @@ Analyses run asynchronously on **virtual threads** with status authoritative in 
 message broker: with one app and one consumer, a broker buys nothing a status machine does not already
 provide, and calling a single-app job queue "event-driven architecture" is a claim that collapses under
 one follow-up question.
-
----
 
 ## Querying the history from your editor
 
@@ -101,34 +82,11 @@ searchChanges("which pull requests changed REST endpoints or the job listing sch
 
 DevLens's own architecture, drawn by DevLens: [`docs/architecture.md`](docs/architecture.md).
 
----
+## Also in here
 
-## Whole-repository architecture
-
-A pull request diagram covers only what changed. `buildArchitecture` downloads the repository in a
-single request, parses every production Java source, and returns the full wiring.
-
-```bash
-curl -X POST "localhost:8080/api/v1/architecture?repository=spring-projects/spring-petclinic&ref=main"
-```
-
-On `spring-projects/spring-petclinic` — 30 sources, 3.9 seconds:
-
-```
-components: 18   dependencies: 6
-controller 6 · entity 6 · repository 3 · configuration 2 · component 1
-
-OwnerController  --> OwnerRepository
-PetController    --> OwnerRepository
-PetController    --> PetTypeRepository
-VetController    --> VetRepository
-VisitController  --> OwnerRepository
-```
-
-Note the absence: **no services**. Petclinic's controllers talk straight to repositories, and the
-graph shows that rather than assuming the layering most Spring codebases use.
-
----
+- **[Map a whole repository](docs/features.md#whole-repository-architecture):** which controllers, services and repositories depend on each other
+- **[Rebuild the search index](docs/features.md#re-indexing)** in seconds, without paying for the analysis again
+- **[Turn a report into a voiceover](docs/features.md#narration)** script, or an MP3
 
 ## Running it
 
@@ -156,45 +114,18 @@ Posting a comment requires **two** switches, both off by default: `publishCommen
 `devlens.github.comments-enabled` globally. Analysing a public repository is a read; commenting on one
 is not, and the default must never write to a stranger's pull request.
 
----
-
-## Re-indexing
-
-Embeddings are rebuilt from the stored report and structural facts, with no model call — so changing
-the embedding model costs seconds rather than a full re-analysis.
-
-```bash
-curl -X POST localhost:8080/api/v1/analyses/{id}/reindex
-curl -X POST "localhost:8080/api/v1/analyses/reindex?repository=owner/name"
-```
-
----
-
-## Narration
-
-An on-demand voiceover script for an analysis, and optionally an MP3. Generated from the stored report
-rather than re-analysing, and deliberately **not** a pipeline stage — narration is wanted for content,
-not for every pull request, and should not cost money on every run.
-
-```bash
-curl -X POST "localhost:8080/api/v1/analyses/{id}/narration?audio=false"   # script only
-curl -X POST "localhost:8080/api/v1/analyses/{id}/narration"               # script + mp3
-curl -O      "localhost:8080/api/v1/analyses/{id}/narration/audio"
-```
-
-The script is written to be read aloud: no markdown, no code punctuation, and model judgements are
-hedged ("this looks like a low-risk change") while parsed facts are stated plainly. Audio needs
-`DEVLENS_SPEECH_MODEL=openai` and a text-to-speech deployment; without one the endpoint returns a
-503 naming the missing deployment rather than failing obscurely.
-
----
-
 ## Testing
 
 ```bash
-./mvnw clean verify     # 98 tests; Testcontainers starts Postgres + pgvector
+./mvnw clean verify     # Testcontainers starts Postgres + pgvector
 ```
 
 Integration tests run against real Postgres — mocking the database makes the test lie. The GitHub API
 is stubbed at the HTTP boundary. Contract tests hit the real GitHub API and are skipped unless
 `GITHUB_TOKEN` is set.
+
+**Built with** Java 25 · Spring Boot 4.1 · Spring AI 2.0 · PostgreSQL with pgvector · Model Context Protocol
+
+## Who made this
+
+**Ian Dancan** ([@your_javaguy](https://www.youtube.com/@your_javaguy)), a backend engineer in Nairobi who teaches Java and Spring Boot.
